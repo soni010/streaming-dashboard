@@ -639,6 +639,12 @@ def dashboard_update_account(
     account: DashboardAccountModel = Depends(get_dashboard_account),
     db: Session = Depends(get_db),
 ):
+    if account.role != "superadmin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only superadmin can edit account settings",
+        )
+
     if data.password is not None and data.password != data.confirm_password:
         raise HTTPException(status_code=400, detail="Passwords don't match.")
 

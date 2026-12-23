@@ -142,19 +142,31 @@ function renderAccount() {
   document.querySelector("#settings-form input[name='username']").value =
     currentAccount.username;
 
+  const isSuperadmin = currentAccount.role === "superadmin";
+
   document
     .querySelector('[data-section="management"]')
     .classList.toggle("hidden", currentAccount.role === "client");
+  document
+    .querySelector('[data-section="settings"]')
+    .classList.toggle("hidden", !isSuperadmin);
+  document.querySelector("#account-password-note").textContent = isSuperadmin
+    ? "Password is protected and can be changed in settings."
+    : "Password is protected.";
 
   document
     .querySelector("#coin-expiry-card")
-    .classList.toggle("hidden", currentAccount.role === "superadmin");
+    .classList.toggle("hidden", isSuperadmin);
   document
     .querySelector("#superadmin-add-coins")
-    .classList.toggle("hidden", currentAccount.role !== "superadmin");
+    .classList.toggle("hidden", !isSuperadmin);
 }
 
 function showSection(sectionName) {
+  if (sectionName === "settings" && currentAccount.role !== "superadmin") {
+    sectionName = "account";
+  }
+
   const sectionIds = {
     account: "account-section",
     live: "live-section",
@@ -540,6 +552,10 @@ async function handleLogin(event) {
 
 async function handleSettings(event) {
   event.preventDefault();
+  if (!currentAccount || currentAccount.role !== "superadmin") {
+    showSection("account");
+    return;
+  }
   const message = document.querySelector("#settings-message");
   message.textContent = "";
   const formData = new FormData(event.currentTarget);
