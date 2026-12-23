@@ -144,6 +144,13 @@ function renderAccount() {
   document
     .querySelector('[data-section="management"]')
     .classList.toggle("hidden", currentAccount.role === "client");
+
+  document
+    .querySelector("#coin-expiry-card")
+    .classList.toggle("hidden", currentAccount.role === "superadmin");
+  document
+    .querySelector("#superadmin-add-coins")
+    .classList.toggle("hidden", currentAccount.role !== "superadmin");
 }
 
 function showSection(sectionName) {
@@ -429,6 +436,27 @@ async function handleSettings(event) {
     message.textContent = "Passwords don't match.";
     return;
   }
+
+  async function handleAddCoins(event) {
+    event.preventDefault();
+    const message = document.querySelector("#add-coins-message");
+    message.textContent = "";
+    const formData = new FormData(event.currentTarget);
+    const amount = Number(formData.get("amount"));
+
+    try {
+      const response = await api("/api/dashboard/add-coins", {
+        method: "POST",
+        body: JSON.stringify({ amount }),
+      });
+      currentAccount.coins = response.balance;
+      renderAccount();
+      event.currentTarget.reset();
+      message.textContent = "Coins added.";
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  }
   if (password) {
     payload.password = password;
   }
@@ -480,6 +508,7 @@ document.querySelectorAll("[data-auth-tab]").forEach((tab) => {
 
 document.querySelector("#login-form").addEventListener("submit", handleLogin);
 document.querySelector("#settings-form").addEventListener("submit", handleSettings);
+document.querySelector("#add-coins-form").addEventListener("submit", handleAddCoins);
 
 document.querySelectorAll(".menu-button").forEach((button) => {
   button.addEventListener("click", () => showSection(button.dataset.section));

@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 load_dotenv(Path(__file__).with_name(".env"), override=False)
@@ -183,6 +184,10 @@ class DashboardUpdateAccountRequest(BaseModel):
     confirm_password: Optional[str] = None
 
 
+class DashboardAddCoinsRequest(BaseModel):
+    amount: int
+
+
 def normalize_username(username: str) -> str:
     normalized = username.strip().lower()
     if not normalized:
@@ -243,7 +248,10 @@ def active_coin_balance(db: Session, account_id: int) -> int:
         .filter(
             CoinGrantModel.recipient_id == account_id,
             CoinGrantModel.remaining > 0,
-            CoinGrantModel.expires_at > now,
+            or_(
+                CoinGrantModel.expires_at.is_(None),
+                CoinGrantModel.expires_at > now,
+            ),
         )
         .with_entities(CoinGrantModel.remaining)
         .all()
@@ -262,7 +270,10 @@ def coin_expiry(db: Session, account_id: int) -> Optional[datetime]:
         .filter(
             CoinGrantModel.recipient_id == account_id,
             CoinGrantModel.remaining > 0,
-            CoinGrantModel.expires_at > now,
+            or_(
+                CoinGrantModel.expires_at.is_(None),
+                CoinGrantModel.expires_at > now,
+            ),
         )
         .order_by(CoinGrantModel.expires_at.asc())
         .first()
@@ -275,6 +286,7 @@ def grant_coins(
     recipient_id: int,
     issuer_id: Optional[int],
     amount: int,
+    unlimited: bool = False,
 ) -> None:
     now = datetime.utcnow()
     db.add(
@@ -284,7 +296,7 @@ def grant_coins(
             amount=amount,
             remaining=amount,
             issued_at=now,
-            expires_at=now + timedelta(days=30),
+            expires_at=None if unlimited else now + timedelta(days=30),
         )
     )
 
@@ -299,7 +311,10 @@ def deduct_coins(db: Session, account_id: int, amount: int) -> None:
         .filter(
             CoinGrantModel.recipient_id == account_id,
             CoinGrantModel.remaining > 0,
-            CoinGrantModel.expires_at > now,
+            or_(
+                CoinGrantModel.expires_at.is_(None),
+                CoinGrantModel.expires_at > now,
+            ),
         )
         .order_by(CoinGrantModel.issued_at.asc(), CoinGrantModel.id.asc())
         .with_for_update()
@@ -374,6 +389,13 @@ def seed_dashboard_superadmin(db: Session) -> None:
     if existing is not None:
         if verify_password(password, existing.password_hash):
             existing.password_plain = password
+            if existing.role == "superadmin":
+                db.query(CoinGrantModel).filter(
+                    CoinGrantModel.recipient_id == existing.id
+                ).update(
+                    {CoinGrantModel.expires_at: None},
+                    synchronize_session=False,
+                )
             db.commit()
         return
 
@@ -391,7 +413,7 @@ def seed_dashboard_superadmin(db: Session) -> None:
 
     initial_coins = int(os.getenv("DASHBOARD_SUPERADMIN_COINS", "1000"))
     if initial_coins > 0:
-        grant_coins(db, account.id, None, initial_coins)
+        grant_coins(db, account.id, None, initial_coins, unlimited=True)
     db.commit()
 
 
@@ -587,6 +609,27 @@ def dashboard_me(
             coin_balance(db, account.id),
             coin_expiry(db, account.id),
         )
+    }
+
+
+@app.post("/api/dashboard/add-coins")
+def dashboard_add_coins(
+    data: DashboardAddCoinsRequest,
+    account: DashboardAccountModel = Depends(get_dashboard_account),
+    db: Session = Depends(get_db),
+):
+    if account.role != "superadmin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only superadmin can add coins",
+        )
+    if data.amount <= 0:
+        raise HTTPException(status_code=400, detail="Coins must be greater than zero")
+
+    grant_coins(db, account.id, None, data.amount, unlimited=True)
+    db.commit()
+    return {
+        "balance": coin_balance(db, account.id),
     }
 
 

@@ -123,14 +123,27 @@
               <article class="info-card coin-card">
                 <span>Coins left</span>
                 <strong id="account-coins">0</strong>
-                <small>Active grants expire after 30 days.</small>
+                <small>Superadmin coins never expire. Admin and client coins expire after 30 days.</small>
               </article>
-              <article class="info-card">
+              <article id="coin-expiry-card" class="info-card">
                 <span>Coin expiry date</span>
                 <strong id="account-coins-expiry">-</strong>
                 <small>Earliest active coin grant expiry.</small>
               </article>
             </div>
+
+            <article id="superadmin-add-coins" class="management-panel hidden">
+              <h3>Add coins</h3>
+              <p>Add unlimited coins to your superadmin account.</p>
+              <form id="add-coins-form" class="account-form">
+                <label>
+                  Coins to add
+                  <input name="amount" type="number" min="1" step="1" required />
+                </label>
+                <button class="primary-button" type="submit">Add coins</button>
+              </form>
+              <p id="add-coins-message" class="form-message" role="alert"></p>
+            </article>
           </section>
 
           <section id="live-section" class="dashboard-section hidden">

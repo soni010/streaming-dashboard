@@ -55,4 +55,4 @@ class CoinGrantModel(Base):
     amount = Column(Integer, nullable=False)
     remaining = Column(Integer, nullable=False)
     issued_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    expires_at = Column(DateTime, nullable=False)
+    expires_at = Column(DateTime, nullable=True)
