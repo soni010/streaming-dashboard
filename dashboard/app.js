@@ -556,9 +556,10 @@ async function handleSettings(event) {
     showSection("account");
     return;
   }
+  const form = event.currentTarget;
   const message = document.querySelector("#settings-message");
   message.textContent = "";
-  const formData = new FormData(event.currentTarget);
+  const formData = new FormData(form);
   const payload = {
     username: formData.get("username").trim(),
   };
@@ -582,8 +583,8 @@ async function handleSettings(event) {
     setToken(response.token);
     currentAccount = response.account;
     renderAccount();
-    event.currentTarget.querySelector("[name='password']").value = "";
-    event.currentTarget.querySelector("[name='confirmPassword']").value = "";
+    form.querySelector("[name='password']").value = "";
+    form.querySelector("[name='confirmPassword']").value = "";
     message.textContent = "Account settings saved.";
   } catch (error) {
     message.textContent = error.message;
@@ -592,9 +593,10 @@ async function handleSettings(event) {
 
 async function handleAddCoins(event) {
   event.preventDefault();
+  const form = event.currentTarget;
   const message = document.querySelector("#add-coins-message");
   message.textContent = "";
-  const formData = new FormData(event.currentTarget);
+  const formData = new FormData(form);
   const amount = Number(formData.get("amount"));
 
   try {
@@ -604,7 +606,7 @@ async function handleAddCoins(event) {
     });
     currentAccount.coins = response.balance;
     renderAccount();
-    event.currentTarget.reset();
+    form.reset();
     message.textContent = "Coins added.";
   } catch (error) {
     message.textContent = error.message;
