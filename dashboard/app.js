@@ -564,13 +564,14 @@ async function handleSettings(event) {
   };
   const password = formData.get("password");
   const confirmPassword = formData.get("confirmPassword");
-  if (password && password !== confirmPassword) {
+  if ((password || confirmPassword) && password !== confirmPassword) {
     message.textContent = "Passwords don't match.";
     return;
   }
 
   if (password) {
     payload.password = password;
+    payload.confirm_password = confirmPassword;
   }
 
   try {
