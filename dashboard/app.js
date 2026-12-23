@@ -10,6 +10,7 @@ const tokenKey = "streaming_dashboard_token";
 let currentAccount = null;
 let managementData = null;
 let managementTab = "superadmin";
+let tableSearches = {};
 
 const authView = document.querySelector("#auth-view");
 const dashboardView = document.querySelector("#dashboard-view");
@@ -182,9 +183,61 @@ function showSection(sectionName) {
   }
 }
 
-function accountTable(accounts, emptyText) {
+function getTableConfig(searchKey) {
+  if (!managementData) {
+    return null;
+  }
+
+  const configs = {
+    admins: {
+      accounts: managementData.admins || [],
+      emptyText: "No admin accounts yet.",
+    },
+    superadminClients: {
+      accounts: managementData.superadminClients || [],
+      emptyText: "No clients issued by superadmin.",
+    },
+    adminClients: {
+      accounts: managementData.adminClients || [],
+      emptyText: "No clients issued by admins.",
+    },
+    clients: {
+      accounts: managementData.clients || [],
+      emptyText: "No client accounts yet.",
+    },
+  };
+
+  return configs[searchKey] || null;
+}
+
+function filterAccounts(accounts, query) {
+  const normalized = (query || "").trim().toLowerCase();
+  if (!normalized) {
+    return accounts;
+  }
+
+  return accounts.filter((account) => {
+    const name = String(account.name || "").toLowerCase();
+    const username = String(account.username || "").toLowerCase();
+    return name.includes(normalized) || username.includes(normalized);
+  });
+}
+
+function formatSearchStatus(totalCount, filteredCount, query) {
+  if (!(query || "").trim()) {
+    return "";
+  }
+  return `${filteredCount} of ${totalCount} shown`;
+}
+
+function accountTableContent(accounts, emptyText, query) {
   if (!accounts.length) {
     return `<p class="empty-state">${escapeHtml(emptyText)}</p>`;
+  }
+
+  const filtered = filterAccounts(accounts, query);
+  if (!filtered.length) {
+    return `<p class="empty-state">No accounts matching "${escapeHtml(query.trim())}".</p>`;
   }
 
   return `
@@ -192,17 +245,17 @@ function accountTable(accounts, emptyText) {
       <table>
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Username</th>
-            <th>Password</th>
-            <th>Role</th>
-            <th>Coins</th>
-            <th>Coin expiry</th>
-            <th>Added</th>
+            <th scope="col">Name</th>
+            <th scope="col">Username</th>
+            <th scope="col">Password</th>
+            <th scope="col">Role</th>
+            <th scope="col">Coins</th>
+            <th scope="col">Coin expiry</th>
+            <th scope="col">Added</th>
           </tr>
         </thead>
         <tbody>
-          ${accounts
+          ${filtered
             .map(
               (account) => `
                 <tr>
@@ -238,6 +291,52 @@ function accountTable(accounts, emptyText) {
             .join("")}
         </tbody>
       </table>
+    </div>
+  `;
+}
+
+function accountTable(accounts, emptyText, searchKey, searchLabel) {
+  const query = tableSearches[searchKey] || "";
+  const filtered = filterAccounts(accounts, query);
+  const inputId = `search-${searchKey}`;
+
+  return `
+    <search class="table-search">
+      <label class="visually-hidden" for="${escapeHtml(inputId)}">
+        ${escapeHtml(searchLabel)}
+      </label>
+      <div class="search-input-wrap">
+        <svg
+          class="search-icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <input
+          id="${escapeHtml(inputId)}"
+          type="search"
+          name="${escapeHtml(inputId)}"
+          placeholder="Search by name or username"
+          value="${escapeHtml(query)}"
+          data-table-search="${escapeHtml(searchKey)}"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="search"
+        />
+      </div>
+      <span
+        class="search-status"
+        data-search-status="${escapeHtml(searchKey)}"
+        role="status"
+        aria-live="polite"
+      >${escapeHtml(formatSearchStatus(accounts.length, filtered.length, query))}</span>
+    </search>
+    <div data-table-results="${escapeHtml(searchKey)}">
+      ${accountTableContent(accounts, emptyText, query)}
     </div>
   `;
 }
@@ -317,7 +416,12 @@ function renderManagementContent() {
       )}
       <article class="management-panel">
         <h3>Admin accounts</h3>
-        ${accountTable(data.admins, "No admin accounts yet.")}
+        ${accountTable(
+          data.admins,
+          "No admin accounts yet.",
+          "admins",
+          "Search admin accounts by name or username",
+        )}
       </article>
       ${accountForm(
         "client",
@@ -329,6 +433,8 @@ function renderManagementContent() {
         ${accountTable(
           data.superadminClients,
           "No clients issued by superadmin.",
+          "superadminClients",
+          "Search client accounts by name or username",
         )}
       </article>
     `;
@@ -339,7 +445,12 @@ function renderManagementContent() {
     managementContent.innerHTML = `
       <article class="management-panel">
         <h3>Clients issued by admins</h3>
-        ${accountTable(data.adminClients, "No clients issued by admins.")}
+        ${accountTable(
+          data.adminClients,
+          "No clients issued by admins.",
+          "adminClients",
+          "Search clients issued by admins by name or username",
+        )}
       </article>
     `;
     return;
@@ -354,7 +465,12 @@ function renderManagementContent() {
       )}
       <article class="management-panel">
         <h3>Client Accounts</h3>
-        ${accountTable(data.clients, "No client accounts yet.")}
+        ${accountTable(
+          data.clients,
+          "No client accounts yet.",
+          "clients",
+          "Search client accounts by name or username",
+        )}
       </article>
     `;
     return;
@@ -525,6 +641,48 @@ managementTabs.addEventListener("click", (event) => {
   renderManagementContent();
 });
 
+function handleTableSearch(event) {
+  const input = event.target.closest("[data-table-search]");
+  if (!input) {
+    return;
+  }
+
+  const searchKey = input.dataset.tableSearch;
+  const query = input.value;
+  tableSearches[searchKey] = query;
+
+  const config = getTableConfig(searchKey);
+  if (!config) {
+    return;
+  }
+
+  const results = managementContent.querySelector(
+    `[data-table-results="${searchKey}"]`,
+  );
+  if (results) {
+    results.innerHTML = accountTableContent(
+      config.accounts,
+      config.emptyText,
+      query,
+    );
+  }
+
+  const status = managementContent.querySelector(
+    `[data-search-status="${searchKey}"]`,
+  );
+  if (status) {
+    const filtered = filterAccounts(config.accounts, query);
+    status.textContent = formatSearchStatus(
+      config.accounts.length,
+      filtered.length,
+      query,
+    );
+  }
+}
+
+managementContent.addEventListener("input", handleTableSearch);
+managementContent.addEventListener("search", handleTableSearch);
+
 managementContent.addEventListener("submit", (event) => {
   const form = event.target.closest("[data-create-role]");
   if (!form) {
@@ -559,6 +717,8 @@ managementContent.addEventListener("click", (event) => {
 document.querySelector("#logout-button").addEventListener("click", () => {
   clearToken();
   currentAccount = null;
+  managementData = null;
+  tableSearches = {};
   showAuth();
 });
 

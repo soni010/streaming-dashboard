@@ -62,6 +62,18 @@ button:disabled {
   display: none !important;
 }
 
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
 .auth-view {
   min-height: 100vh;
   display: grid;
@@ -419,6 +431,54 @@ input:focus {
   height: 42px;
 }
 
+.table-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(100%, 340px);
+}
+
+.search-icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.search-input-wrap input[type="search"] {
+  min-height: 44px;
+  padding-inline-start: 40px;
+  padding-inline-end: 12px;
+  padding-block: 10px;
+  font-size: max(1rem, 1em);
+}
+
+.search-input-wrap input[type="search"]:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.search-status {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .table-wrap {
   overflow-x: auto;
   border: 1px solid var(--border);
@@ -566,5 +626,9 @@ tbody tr:last-child td {
   .management-panel,
   .settings-form {
     padding: 18px;
+  }
+
+  .search-input-wrap {
+    width: 100%;
   }
 }
