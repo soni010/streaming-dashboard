@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Streaming dashboard" />
+    <title>Streaming Dashboard</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="auth-view" class="auth-view">
+      <button id="auth-theme-toggle" class="theme-toggle" type="button">
+        Dark mode
+      </button>
+
+      <main class="auth-card">
+        <div class="brand">
+          <span class="brand-mark">S</span>
+          <div>
+            <p class="eyebrow">Streaming control</p>
+            <h1>Dashboard</h1>
+          </div>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab active" data-auth-tab="login" type="button">
+            Log in
+          </button>
+        </div>
+
+        <form id="login-form" class="auth-form">
+          <label>
+            Username
+            <input
+              name="username"
+              autocomplete="username"
+              minlength="3"
+              required
+            />
+          </label>
+          <label>
+            Password
+            <input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              minlength="6"
+              required
+            />
+          </label>
+          <button class="primary-button" type="submit">Log in</button>
+        </form>
+
+        <p id="auth-message" class="form-message" role="alert"></p>
+      </main>
+    </div>
+
+    <div id="dashboard-view" class="dashboard-view hidden">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <span class="brand-mark">S</span>
+          <span>Streaming</span>
+        </div>
+
+        <nav class="menu" aria-label="Dashboard menu">
+          <button class="menu-button active" data-section="account" type="button">
+            My account
+          </button>
+          <button class="menu-button" data-section="live" type="button">
+            Live meeting
+          </button>
+          <button class="menu-button" data-section="management" type="button">
+            Meeting management
+          </button>
+          <button class="menu-button" data-section="settings" type="button">
+            Edit account settings
+          </button>
+        </nav>
+
+        <button id="logout-button" class="secondary-button" type="button">
+          Log out
+        </button>
+      </aside>
+
+      <div class="dashboard-shell">
+        <header class="topbar">
+          <button id="menu-toggle" class="icon-button" type="button">
+            Menu
+          </button>
+          <div>
+            <p class="eyebrow">Signed in as</p>
+            <strong id="topbar-role">Account</strong>
+          </div>
+          <button id="dashboard-theme-toggle" class="theme-toggle" type="button">
+            Dark mode
+          </button>
+        </header>
+
+        <main class="content">
+          <section id="account-section" class="dashboard-section">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Profile</p>
+                <h2>My account</h2>
+              </div>
+              <span id="account-role-badge" class="role-badge">User</span>
+            </div>
+
+            <div class="account-grid">
+              <article class="info-card">
+                <span>Name</span>
+                <strong id="account-name">-</strong>
+              </article>
+              <article class="info-card">
+                <span>Username</span>
+                <strong id="account-username">-</strong>
+              </article>
+              <article class="info-card">
+                <span>Password</span>
+                <strong>••••••••</strong>
+                <small>Password is protected and can be changed in settings.</small>
+              </article>
+              <article class="info-card coin-card">
+                <span>Coins left</span>
+                <strong id="account-coins">0</strong>
+                <small>Active grants expire after 30 days.</small>
+              </article>
+              <article class="info-card">
+                <span>Coin expiry date</span>
+                <strong id="account-coins-expiry">-</strong>
+                <small>Earliest active coin grant expiry.</small>
+              </article>
+            </div>
+          </section>
+
+          <section id="live-section" class="dashboard-section hidden">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Streaming</p>
+                <h2>Live meeting</h2>
+              </div>
+            </div>
+
+            <div class="meeting-grid">
+              <article class="meeting-card">
+                <span class="meeting-number">01</span>
+                <h3>All in One</h3>
+                <p>Single-session meeting workspace.</p>
+                <div class="sdk-slot">
+                  <strong>Zoom SDK integration slot</strong>
+                  <span>Connect the SDK key and meeting credentials here.</span>
+                </div>
+                <button class="secondary-button" type="button" disabled>
+                  SDK setup required
+                </button>
+              </article>
+
+              <article class="meeting-card">
+                <span class="meeting-number">03</span>
+                <h3>All in Three</h3>
+                <p>Three-part meeting workspace.</p>
+                <div class="sdk-slot">
+                  <strong>Zoom SDK integration slot</strong>
+                  <span>Connect the SDK key and meeting credentials here.</span>
+                </div>
+                <button class="secondary-button" type="button" disabled>
+                  SDK setup required
+                </button>
+              </article>
+            </div>
+          </section>
+
+          <section id="management-section" class="dashboard-section hidden">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Accounts and coins</p>
+                <h2>Meeting management</h2>
+              </div>
+              <div class="balance-pill">
+                <span>Coins left</span>
+                <strong id="management-coins">0</strong>
+              </div>
+            </div>
+
+            <div id="management-tabs" class="management-tabs"></div>
+            <div id="management-content"></div>
+          </section>
+
+          <section id="settings-section" class="dashboard-section hidden">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Security</p>
+                <h2>Edit account settings</h2>
+              </div>
+            </div>
+
+            <form id="settings-form" class="settings-form">
+              <label>
+                Username
+                <input name="username" minlength="3" required />
+              </label>
+              <label>
+                New password
+                <input
+                  name="password"
+                  type="password"
+                  minlength="6"
+                  placeholder="Leave blank to keep current password"
+                />
+              </label>
+              <label>
+                Confirm password
+                <input
+                  name="confirmPassword"
+                  type="password"
+                  minlength="6"
+                  placeholder="Re-enter the new password"
+                />
+              </label>
+              <button class="primary-button" type="submit">Save changes</button>
+              <p id="settings-message" class="form-message" role="alert"></p>
+            </form>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
