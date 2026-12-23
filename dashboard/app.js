@@ -11,6 +11,7 @@ let currentAccount = null;
 let managementData = null;
 let managementTab = "superadmin";
 let tableSearches = {};
+let editingPasswordAccountId = null;
 
 const authView = document.querySelector("#auth-view");
 const dashboardView = document.querySelector("#dashboard-view");
@@ -18,6 +19,10 @@ const authMessage = document.querySelector("#auth-message");
 const toast = document.querySelector("#toast");
 const managementTabs = document.querySelector("#management-tabs");
 const managementContent = document.querySelector("#management-content");
+const editPasswordDialog = document.querySelector("#edit-password-dialog");
+const editPasswordForm = document.querySelector("#edit-password-form");
+const editPasswordTarget = document.querySelector("#edit-password-target");
+const editPasswordMessage = document.querySelector("#edit-password-message");
 
 function escapeHtml(value) {
   return String(value)
@@ -264,6 +269,7 @@ function accountTableContent(accounts, emptyText, query) {
             <th scope="col">Coins</th>
             <th scope="col">Coin expiry</th>
             <th scope="col">Added</th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -297,6 +303,20 @@ function accountTableContent(accounts, emptyText, query) {
                   <td>${account.coins}</td>
                   <td>${escapeHtml(formatDate(account.coinExpiresAt))}</td>
                   <td>${escapeHtml(formatDate(account.createdAt))}</td>
+                  <td>
+                    <button
+                      class="table-action-button"
+                      type="button"
+                      data-edit-password
+                      data-account-id="${account.id}"
+                      data-account-name="${escapeHtml(account.name)}"
+                      data-account-username="${escapeHtml(account.username)}"
+                      data-account-role="${escapeHtml(account.role)}"
+                      aria-label="Edit password for ${escapeHtml(account.username)}"
+                    >
+                      Edit password
+                    </button>
+                  </td>
                 </tr>
               `,
             )
@@ -711,7 +731,65 @@ managementContent.addEventListener("submit", (event) => {
   handleCreateAccount(form);
 });
 
+function openEditPasswordDialog(button) {
+  editingPasswordAccountId = Number(button.dataset.accountId);
+  const name = button.dataset.accountName;
+  const username = button.dataset.accountUsername;
+  const roleLabel = formatRole(button.dataset.accountRole);
+  editPasswordTarget.textContent = `${name} (@${username} · ${roleLabel})`;
+  editPasswordForm.reset();
+  editPasswordMessage.textContent = "";
+  editPasswordDialog.showModal();
+}
+
+async function handleEditPasswordSubmit(event) {
+  event.preventDefault();
+  if (!editingPasswordAccountId) {
+    return;
+  }
+
+  const form = event.currentTarget;
+  const submitButton = form.querySelector('button[type="submit"]');
+  const formData = new FormData(form);
+  const password = formData.get("password");
+  const confirmPassword = formData.get("confirmPassword");
+
+  editPasswordMessage.textContent = "";
+  if (password.length < 6) {
+    editPasswordMessage.textContent = "Password must be at least 6 characters.";
+    return;
+  }
+  if (password !== confirmPassword) {
+    editPasswordMessage.textContent = "Passwords don't match.";
+    return;
+  }
+
+  submitButton.disabled = true;
+  try {
+    await api(`/api/dashboard/accounts/${editingPasswordAccountId}/password`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        password,
+        confirm_password: confirmPassword,
+      }),
+    });
+    editPasswordDialog.close();
+    showToast("Password updated");
+    await loadManagement();
+  } catch (error) {
+    editPasswordMessage.textContent = error.message;
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+
 managementContent.addEventListener("click", (event) => {
+  const editButton = event.target.closest("[data-edit-password]");
+  if (editButton) {
+    openEditPasswordDialog(editButton);
+    return;
+  }
+
   const button = event.target.closest("[data-password-toggle]");
   if (!button) {
     return;
@@ -733,7 +811,24 @@ managementContent.addEventListener("click", (event) => {
   );
 });
 
+editPasswordForm.addEventListener("submit", handleEditPasswordSubmit);
+document
+  .querySelector("#edit-password-cancel")
+  .addEventListener("click", () => editPasswordDialog.close());
+document
+  .querySelector("#edit-password-close")
+  .addEventListener("click", () => editPasswordDialog.close());
+editPasswordDialog.addEventListener("close", () => {
+  editingPasswordAccountId = null;
+  editPasswordForm.reset();
+  editPasswordMessage.textContent = "";
+  editPasswordDialog.returnValue = "";
+});
+
 document.querySelector("#logout-button").addEventListener("click", () => {
+  if (editPasswordDialog.open) {
+    editPasswordDialog.close();
+  }
   clearToken();
   currentAccount = null;
   managementData = null;

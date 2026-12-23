@@ -188,6 +188,11 @@ class DashboardAddCoinsRequest(BaseModel):
     amount: int
 
 
+class DashboardResetPasswordRequest(BaseModel):
+    password: str
+    confirm_password: str
+
+
 def normalize_username(username: str) -> str:
     normalized = username.strip().lower()
     if not normalized:
@@ -674,6 +679,59 @@ def dashboard_update_account(
             coin_balance(db, account.id),
             coin_expiry(db, account.id),
         ),
+    }
+
+
+@app.patch("/api/dashboard/accounts/{target_id}/password")
+def dashboard_update_managed_password(
+    target_id: int,
+    data: DashboardResetPasswordRequest,
+    account: DashboardAccountModel = Depends(get_dashboard_account),
+    db: Session = Depends(get_db),
+):
+    if account.role not in ("superadmin", "admin"):
+        raise HTTPException(
+            status_code=403,
+            detail="Only superadmins and admins can edit account passwords",
+        )
+
+    target = (
+        db.query(DashboardAccountModel)
+        .filter(DashboardAccountModel.id == target_id)
+        .first()
+    )
+    if target is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+
+    if account.role == "superadmin":
+        if target.role not in ("admin", "client"):
+            raise HTTPException(
+                status_code=403,
+                detail="Use Edit account settings to change your own password",
+            )
+    elif account.role == "admin":
+        if target.role != "client" or target.created_by_id != account.id:
+            raise HTTPException(
+                status_code=403,
+                detail="You can only edit passwords for your own clients",
+            )
+
+    if data.password != data.confirm_password:
+        raise HTTPException(status_code=400, detail="Passwords don't match.")
+
+    password = validate_password(data.password)
+    target.password_hash = hash_password(password)
+    target.password_plain = password
+    db.commit()
+    db.refresh(target)
+
+    return {
+        "account": dashboard_account_payload(
+            target,
+            coin_balance(db, target.id),
+            coin_expiry(db, target.id),
+            include_password=True,
+        )
     }
 
 

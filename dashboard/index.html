@@ -238,6 +238,57 @@
       </div>
     </div>
 
+    <dialog
+      id="edit-password-dialog"
+      class="modal-dialog"
+      aria-labelledby="edit-password-title"
+    >
+      <form id="edit-password-form" class="dialog-form">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">Account security</p>
+            <h1 id="edit-password-title" class="dialog-title">Edit password</h1>
+          </div>
+          <button
+            id="edit-password-close"
+            class="password-toggle"
+            type="button"
+            aria-label="Close dialog"
+            title="Close"
+          >&times;</button>
+        </div>
+        <p id="edit-password-target" class="dialog-subtitle"></p>
+        <label>
+          New password
+          <input
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            minlength="6"
+            required
+            autofocus
+          />
+        </label>
+        <label>
+          Confirm password
+          <input
+            name="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            minlength="6"
+            required
+          />
+        </label>
+        <p id="edit-password-message" class="form-message" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="edit-password-cancel" class="secondary-button" type="button">
+            Cancel
+          </button>
+          <button class="primary-button" type="submit">Save password</button>
+        </div>
+      </form>
+    </dialog>
+
     <div id="toast" class="toast hidden" role="status"></div>
 
     <script src="./app.js"></script>

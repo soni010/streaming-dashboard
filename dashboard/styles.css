@@ -512,6 +512,82 @@ table {
   line-height: 1;
 }
 
+.table-action-button {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.table-action-button:hover {
+  border-color: var(--text);
+}
+
+.table-action-button:focus-visible,
+.password-toggle:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.modal-dialog {
+  width: min(calc(100% - 32px), 440px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.modal-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.modal-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.dialog-form {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dialog-title {
+  margin: 2px 0 0;
+  font-size: 22px;
+}
+
+.dialog-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.dialog-form .form-message {
+  margin: 0;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 th,
 td {
   padding: 13px 14px;
@@ -624,8 +700,13 @@ tbody tr:last-child td {
 
   .meeting-card,
   .management-panel,
-  .settings-form {
+  .settings-form,
+  .dialog-form {
     padding: 18px;
+  }
+
+  .dialog-actions {
+    flex-direction: column-reverse;
   }
 
   .search-input-wrap {
